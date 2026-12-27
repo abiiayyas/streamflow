@@ -94,9 +94,16 @@ function getProjectRoot() {
   return path.resolve(__dirname, '..');
 }
 
+function isRemoteUrl(filePath) {
+  return typeof filePath === 'string' && /^https?:\/\//i.test(filePath.trim());
+}
+
 function resolvePublicFilePath(relativePath) {
   if (!relativePath) {
     throw new Error('Missing media filepath');
+  }
+  if (isRemoteUrl(relativePath)) {
+    return relativePath.trim();
   }
 
   const relPath = relativePath.startsWith('/') ? relativePath.substring(1) : relativePath;
@@ -414,13 +421,13 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
   const videos = playlist.is_shuffle ? shuffleArray(playlist.videos) : playlist.videos;
 
   for (const video of videos) {
-    const relPath = video.filepath.startsWith('/') ? video.filepath.substring(1) : video.filepath;
-    const fullPath = path.join(projectRoot, 'public', relPath);
-    if (!fs.existsSync(fullPath)) {
+    const fullPath = resolvePublicFilePath(video.filepath);
+    if (!isRemoteUrl(fullPath) && !fs.existsSync(fullPath)) {
       throw new Error(`Video file not found: ${fullPath}`);
     }
     videoPaths.push(fullPath);
   }
+  const hasRemoteVideo = videoPaths.some(isRemoteUrl);
 
   const concatFile = path.join(tempDir, `playlist_${stream.id}.txt`);
   let content = '';
@@ -428,7 +435,7 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
 
   for (let i = 0; i < loopCount; i++) {
     for (const vp of videoPaths) {
-      content += `file '${vp.replace(/\\/g, '/')}'\n`;
+      content += `file '${vp.replace(/\\/g, '/').replace(/'/g, "'\\''")}'\n`;
     }
   }
   fs.writeFileSync(concatFile, content);
@@ -444,6 +451,7 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
         '-re',
         '-fflags', '+genpts+igndts+discardcorrupt',
         '-avoid_negative_ts', 'make_zero',
+        ...(hasRemoteVideo ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
         '-f', 'concat',
         '-safe', '0',
         '-i', concatFile,
@@ -467,6 +475,7 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
       '-re',
       '-fflags', '+genpts+igndts+discardcorrupt',
       '-avoid_negative_ts', 'make_zero',
+      ...(hasRemoteVideo ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
       '-f', 'concat',
       '-safe', '0',
       '-i', concatFile,
@@ -498,19 +507,19 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
   const audios = playlist.is_shuffle ? shuffleArray(playlist.audios) : playlist.audios;
 
   for (const audio of audios) {
-    const relPath = audio.filepath.startsWith('/') ? audio.filepath.substring(1) : audio.filepath;
-    const fullPath = path.join(projectRoot, 'public', relPath);
-    if (!fs.existsSync(fullPath)) {
+    const fullPath = resolvePublicFilePath(audio.filepath);
+    if (!isRemoteUrl(fullPath) && !fs.existsSync(fullPath)) {
       throw new Error(`Audio file not found: ${fullPath}`);
     }
     audioPaths.push(fullPath);
   }
+  const hasRemoteAudio = audioPaths.some(isRemoteUrl);
 
   const audioConcatFile = path.join(tempDir, `playlist_audio_${stream.id}.txt`);
   let audioContent = '';
   for (let i = 0; i < 10000; i++) {
     for (const ap of audioPaths) {
-      audioContent += `file '${ap.replace(/\\/g, '/')}'\n`;
+      audioContent += `file '${ap.replace(/\\/g, '/').replace(/'/g, "'\\''")}'\n`;
     }
   }
   fs.writeFileSync(audioConcatFile, audioContent);
@@ -523,10 +532,12 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
       '-re',
       '-fflags', '+genpts+igndts+discardcorrupt',
       '-avoid_negative_ts', 'make_zero',
+      ...(hasRemoteVideo ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
       '-f', 'concat',
       '-safe', '0',
       '-i', concatFile,
       '-re',
+      ...(hasRemoteAudio ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
       '-f', 'concat',
       '-safe', '0',
       '-i', audioConcatFile,
@@ -551,10 +562,12 @@ async function buildFFmpegArgsForPlaylist(stream, playlist) {
     '-re',
     '-fflags', '+genpts+igndts+discardcorrupt',
     '-avoid_negative_ts', 'make_zero',
+    ...(hasRemoteVideo ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
     '-f', 'concat',
     '-safe', '0',
     '-i', concatFile,
     '-re',
+    ...(hasRemoteAudio ? ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto'] : []),
     '-f', 'concat',
     '-safe', '0',
     '-i', audioConcatFile,
@@ -597,11 +610,10 @@ async function buildFFmpegArgs(stream) {
     throw new Error('Video not found');
   }
 
-  const relPath = video.filepath.startsWith('/') ? video.filepath.substring(1) : video.filepath;
-  const projectRoot = path.resolve(__dirname, '..');
-  const videoPath = path.join(projectRoot, 'public', relPath);
+  const videoPath = resolvePublicFilePath(video.filepath);
+  const remoteInput = isRemoteUrl(videoPath);
 
-  if (!fs.existsSync(videoPath)) {
+  if (!remoteInput && !fs.existsSync(videoPath)) {
     throw new Error(`Video file not found: ${videoPath}`);
   }
 
@@ -616,6 +628,7 @@ async function buildFFmpegArgs(stream) {
       '-re',
       '-fflags', '+genpts+igndts+discardcorrupt',
       '-avoid_negative_ts', 'make_zero',
+      ...(remoteInput ? ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5'] : []),
       '-stream_loop', loopValue,
       '-i', videoPath,
       '-c:v', 'copy',
@@ -638,6 +651,7 @@ async function buildFFmpegArgs(stream) {
     '-re',
     '-fflags', '+genpts+igndts+discardcorrupt',
     '-avoid_negative_ts', 'make_zero',
+    ...(remoteInput ? ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5'] : []),
     '-stream_loop', loopValue,
     '-i', videoPath,
     '-c:v', 'libx264',

@@ -2209,6 +2209,9 @@ app.get('/stream/:videoId', isAuthenticated, async (req, res) => {
     if (video.user_id !== req.session.userId) {
       return res.status(403).send('You do not have permission to access this video');
     }
+    if (/^https?:\/\//i.test(video.filepath || '')) {
+      return res.redirect(video.filepath);
+    }
     const videoPath = path.join(__dirname, 'public', video.filepath);
     const stat = fs.statSync(videoPath);
     const fileSize = stat.size;
@@ -2656,6 +2659,133 @@ app.get('/auth/youtube/callback', isAuthenticated, async (req, res) => {
     console.error('YouTube OAuth callback error:', error);
     const errorMessage = error.message || 'Failed to connect YouTube account';
     res.redirect(`/settings?error=${encodeURIComponent(errorMessage)}&activeTab=integration`);
+  }
+});
+
+app.post('/api/videos/remote-url', isAuthenticated, async (req, res) => {
+  try {
+    const rawUrl = typeof req.body.url === 'string' ? req.body.url.trim() : '';
+    const customTitle = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+    const folderId = normalizeFolderId(req.body.folderId);
+
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      return res.status(400).json({ success: false, error: 'URL harus diawali http:// atau https://' });
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch (e) {
+      return res.status(400).json({ success: false, error: 'Format URL tidak valid' });
+    }
+
+    const hostLower = (parsedUrl.hostname || '').toLowerCase();
+    if (
+      hostLower === 'localhost' ||
+      hostLower === '127.0.0.1' ||
+      hostLower === '::1' ||
+      hostLower === '0.0.0.0' ||
+      hostLower === '169.254.169.254'
+    ) {
+      return res.status(400).json({ success: false, error: 'URL lokal/internal tidak diperbolehkan' });
+    }
+
+    if (folderId) {
+      const folder = await MediaFolder.findById(folderId, req.session.userId);
+      if (!folder) {
+        return res.status(404).json({ success: false, error: 'Folder tidak ditemukan' });
+      }
+    }
+
+    // Derive default title from URL path
+    const pathname = decodeURIComponent(parsedUrl.pathname || '');
+    const baseName = path.basename(pathname) || 'Remote Media';
+    const ext = path.extname(baseName).toLowerCase();
+    const defaultTitle = baseName.replace(/\.[^/.]+$/, '') || 'Remote Media';
+    const finalTitle = customTitle || defaultTitle;
+
+    // Try HEAD request for Content-Length (non-fatal)
+    let fileSize = 0;
+    try {
+      const headResp = await axios.head(rawUrl, { timeout: 8000, maxRedirects: 5 });
+      const cl = Number(headResp.headers['content-length']);
+      if (Number.isFinite(cl) && cl > 0) fileSize = cl;
+    } catch (headErr) {
+      // Ignore HEAD failures (some S3/R2 configs restrict HEAD)
+    }
+
+    // Probe metadata directly from remote URL via ffprobe
+    let duration = 0;
+    let format = ext ? ext.replace('.', '') : 'mp4';
+    let resolution = null;
+    let bitrate = null;
+    let fps = null;
+    let hasVideoStream = false;
+
+    try {
+      const metadata = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('ffprobe timeout')), 20000);
+        ffmpeg.ffprobe(rawUrl, (err, data) => {
+          clearTimeout(timer);
+          if (err) return reject(err);
+          resolve(data);
+        });
+      });
+
+      if (metadata && metadata.format) {
+        if (metadata.format.duration) duration = Math.round(Number(metadata.format.duration) || 0);
+        if (metadata.format.size && !fileSize) fileSize = Number(metadata.format.size) || 0;
+        if (metadata.format.bit_rate) bitrate = Math.round((Number(metadata.format.bit_rate) || 0) / 1000);
+        if (metadata.format.format_name) format = metadata.format.format_name.split(',')[0];
+      }
+      const vStream = (metadata && metadata.streams || []).find(s => s.codec_type === 'video' && s.codec_name !== 'mjpeg');
+      if (vStream) {
+        hasVideoStream = true;
+        if (vStream.width && vStream.height) resolution = `${vStream.width}x${vStream.height}`;
+        if (vStream.r_frame_rate && vStream.r_frame_rate.includes('/')) {
+          const [num, den] = vStream.r_frame_rate.split('/').map(Number);
+          if (den > 0) fps = Math.round((num / den) * 100) / 100;
+        }
+      }
+    } catch (probeErr) {
+      console.warn('[RemoteURL] ffprobe warning (non-fatal):', probeErr.message);
+      const audioExts = ['.mp3', '.m4a', '.aac', '.wav', '.ogg', '.flac'];
+      hasVideoStream = !audioExts.includes(ext);
+    }
+
+    // Generate lightweight local thumbnail for remote videos (non-fatal)
+    let thumbnailPath = '/images/default-video-thumbnail.svg';
+    if (hasVideoStream) {
+      try {
+        const thumbName = `thumb-remote-${Date.now()}-${Math.round(Math.random() * 1e6)}.jpg`;
+        const thumbRel = await Promise.race([
+          generateThumbnail(rawUrl, thumbName),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('thumbnail timeout')), 15000))
+        ]);
+        if (thumbRel) thumbnailPath = thumbRel;
+      } catch (thumbErr) {
+        console.warn('[RemoteURL] thumbnail warning (non-fatal):', thumbErr.message);
+      }
+    }
+
+    const created = await Video.create({
+      title: finalTitle,
+      filepath: rawUrl,
+      thumbnail_path: thumbnailPath,
+      file_size: fileSize,
+      duration,
+      format,
+      resolution,
+      bitrate,
+      fps,
+      user_id: req.session.userId,
+      folder_id: folderId || null
+    });
+
+    res.json({ success: true, video: created });
+  } catch (error) {
+    console.error('Error adding remote URL media:', error);
+    res.status(500).json({ success: false, error: 'Gagal menambahkan media dari URL cloud' });
   }
 });
 

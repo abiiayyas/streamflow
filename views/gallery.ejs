@@ -59,9 +59,17 @@ function formatDuration(seconds) {
           <img src="/images/dropbox.png" alt="Dropbox" class="w-5 h-5">
           <span>Dropbox</span>
         </button>
-        <button onclick="openCloudModal('mega')" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-dark-700 transition-colors rounded-b-lg">
+        <button onclick="openCloudModal('mega')" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-dark-700 transition-colors">
           <img src="/images/mega.png" alt="MEGA" class="w-5 h-5">
           <span>MEGA</span>
+        </button>
+        <div class="border-t border-gray-700"></div>
+        <button onclick="openRemoteUrlModal()" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-dark-700 transition-colors rounded-b-lg text-left">
+          <i class="ti ti-cloud-computing text-primary text-lg"></i>
+          <div class="leading-tight">
+            <div class="text-sm font-medium text-white">R2 / Cloudeka URL</div>
+            <div class="text-[10px] text-gray-400">Direct link (tanpa disk VPS)</div>
+          </div>
         </button>
       </div>
     </div>
@@ -155,7 +163,9 @@ function formatDuration(seconds) {
       <% }); %>
       <% } %>
       <% videos.forEach(function(video) { 
-        const isAudio = video.filepath && (video.filepath.includes('/audio/') || video.filepath.endsWith('.m4a') || video.filepath.endsWith('.aac') || video.filepath.endsWith('.mp3'));
+        const cleanFp = (video.filepath || '').split('?')[0].toLowerCase();
+      const isRemote = /^https?:\/\//i.test(video.filepath || '');
+      const isAudio = video.filepath && (cleanFp.includes('/audio/') || cleanFp.endsWith('.m4a') || cleanFp.endsWith('.aac') || cleanFp.endsWith('.mp3'));
         const mediaType = isAudio ? 'audio' : 'video';
       %>
       <div class="gallery-grid-item file-item group bg-dark-700 rounded-lg overflow-hidden border border-transparent hover:border-gray-600 hover:bg-dark-600 transition-all cursor-pointer"
@@ -183,6 +193,10 @@ function formatDuration(seconds) {
           <% if (isAudio) { %>
           <span class="absolute top-2 left-2 bg-primary/80 text-white text-xs px-1.5 py-0.5 rounded">
             <i class="ti ti-music text-xs mr-1"></i>Audio
+          </span>
+          <% } else if (isRemote) { %>
+          <span class="absolute top-2 left-2 bg-emerald-600/90 text-white text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1">
+            <i class="ti ti-cloud text-xs"></i>Cloud
           </span>
           <% } %>
         </div>
@@ -254,7 +268,9 @@ function formatDuration(seconds) {
             <% }); %>
             <% } %>
             <% videos.forEach(function(video) { 
-              const isAudio = video.filepath && (video.filepath.includes('/audio/') || video.filepath.endsWith('.m4a') || video.filepath.endsWith('.aac') || video.filepath.endsWith('.mp3'));
+              const cleanFp = (video.filepath || '').split('?')[0].toLowerCase();
+      const isRemote = /^https?:\/\//i.test(video.filepath || '');
+      const isAudio = video.filepath && (cleanFp.includes('/audio/') || cleanFp.endsWith('.m4a') || cleanFp.endsWith('.aac') || cleanFp.endsWith('.mp3'));
               const mediaType = isAudio ? 'audio' : 'video';
             %>
             <tr class="gallery-list-item file-item-row group hover:bg-dark-700 transition-colors cursor-pointer"
@@ -927,6 +943,156 @@ async function showMoveToFolderDialog(videoId, videoTitle) {
   });
 }
 
+function openRemoteUrlModal() {
+  const dropdown = document.getElementById('cloudDropdown');
+  if (dropdown) dropdown.classList.add('hidden');
+
+  const folders = Array.isArray(galleryFoldersState) ? galleryFoldersState : [];
+  const dialog = document.createElement('div');
+  dialog.id = 'remote-url-modal';
+  dialog.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm modal-overlay p-4';
+
+  const box = document.createElement('div');
+  box.className = 'max-w-lg w-full';
+  box.innerHTML = `
+    <div class="bg-dark-800 rounded-xl shadow-xl overflow-hidden border border-gray-700">
+      <div class="flex items-center justify-between p-4 border-b border-gray-700">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center">
+            <i class="ti ti-cloud-computing text-primary text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-semibold text-white">Link Cloud Storage (R2 / Cloudeka / S3)</h3>
+            <p class="text-xs text-gray-400">File diputar langsung dari cloud tanpa memakan disk VPS</p>
+          </div>
+        </div>
+        <button id="remote-url-close" class="text-gray-400 hover:text-white p-1">
+          <i class="ti ti-x text-xl"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="remote-url-input" class="block text-xs font-medium text-gray-300 mb-1.5">URL File Publik (1 baris = 1 file)</label>
+          <textarea id="remote-url-input" rows="3" placeholder="https://pub-xxxx.r2.dev/video1.mp4&#10;https://bucket.cloudeka.id/audio1.m4a"
+            class="w-full bg-dark-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-sm"></textarea>
+          <p class="text-[11px] text-gray-400 mt-1">Mendukung URL publik langsung (.mp4, .m4a, .mp3, .aac, .mov, .mkv) dari Cloudflare R2, Cloudeka, S3, atau CDN.</p>
+        </div>
+        <div>
+          <label for="remote-title-input" class="block text-xs font-medium text-gray-300 mb-1.5">Judul (Opsional, khusus jika 1 URL)</label>
+          <input type="text" id="remote-title-input" placeholder="Kosongkan untuk otomatis dari nama file"
+            class="w-full bg-dark-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-sm">
+        </div>
+        <div>
+          <label for="remote-folder-select" class="block text-xs font-medium text-gray-300 mb-1.5">Simpan ke Folder</label>
+          <select id="remote-folder-select" class="w-full bg-dark-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-sm"></select>
+        </div>
+        <div id="remote-url-status" class="hidden text-xs text-gray-300 bg-dark-700/80 border border-gray-700 rounded-lg px-3 py-2"></div>
+      </div>
+      <div class="flex justify-end gap-3 p-4 border-t border-gray-700">
+        <button id="remote-url-cancel" class="px-4 py-2 bg-dark-700 hover:bg-dark-600 text-gray-300 rounded-lg transition-colors text-sm">Batal</button>
+        <button id="remote-url-submit" class="px-4 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg transition-colors text-sm flex items-center gap-2">
+          <i class="ti ti-link"></i>
+          <span>Tambahkan ke Galeri</span>
+        </button>
+      </div>
+    </div>
+  `;
+  dialog.appendChild(box);
+  document.body.appendChild(dialog);
+  document.body.classList.add('overflow-hidden');
+
+  const folderSelect = dialog.querySelector('#remote-folder-select');
+  const rootOpt = document.createElement('option');
+  rootOpt.value = '';
+  rootOpt.textContent = 'Root (Di luar folder)';
+  if (!currentFolderId) rootOpt.selected = true;
+  folderSelect.appendChild(rootOpt);
+  folders.forEach((folder) => {
+    const opt = document.createElement('option');
+    opt.value = folder.id;
+    opt.textContent = folder.name;
+    if (String(folder.id) === String(currentFolderId)) opt.selected = true;
+    folderSelect.appendChild(opt);
+  });
+
+  const close = () => {
+    document.body.classList.remove('overflow-hidden');
+    document.removeEventListener('keydown', onKeyDown);
+    dialog.remove();
+  };
+  const onKeyDown = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKeyDown);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  dialog.querySelector('#remote-url-close').addEventListener('click', close);
+  dialog.querySelector('#remote-url-cancel').addEventListener('click', close);
+
+  const submitBtn = dialog.querySelector('#remote-url-submit');
+  const statusEl = dialog.querySelector('#remote-url-status');
+
+  submitBtn.addEventListener('click', async () => {
+    const lines = dialog.querySelector('#remote-url-input').value
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const customTitle = dialog.querySelector('#remote-title-input').value.trim();
+    const targetFolderId = folderSelect.value || '';
+
+    if (lines.length === 0) {
+      showToast('error', 'Masukkan minimal 1 URL file publik');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+    statusEl.classList.remove('hidden');
+
+    let successCount = 0;
+    let lastError = '';
+    const csrfToken = document.querySelector('input[name="_csrf"]')?.value || '';
+
+    for (let i = 0; i < lines.length; i++) {
+      statusEl.textContent = `Memproses ${i + 1}/${lines.length}: membaca metadata & thumbnail...`;
+      try {
+        const resp = await fetch('/api/videos/remote-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken
+          },
+          body: JSON.stringify({
+            url: lines[i],
+            title: lines.length === 1 ? customTitle : '',
+            folderId: targetFolderId
+          })
+        });
+        const data = await resp.json();
+        if (data.success) {
+          successCount++;
+        } else {
+          lastError = data.error || 'Gagal menambahkan URL';
+        }
+      } catch (err) {
+        lastError = err.message || 'Gagal menghubungi server';
+      }
+    }
+
+    if (successCount > 0) {
+      showToast('success', `${successCount} file cloud berhasil ditambahkan ke galeri`);
+      await window.refreshGalleryData?.();
+      if (successCount === lines.length) {
+        close();
+        return;
+      }
+    }
+    if (lastError) {
+      statusEl.textContent = `Sebagian gagal (${successCount}/${lines.length} berhasil): ${lastError}`;
+      showToast('error', lastError);
+    }
+    submitBtn.disabled = false;
+    submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+  });
+}
+
 function createModalDialog(options) {
   const dialog = document.createElement('div');
   dialog.id = 'custom-modal';
@@ -1556,7 +1722,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
           </div>
           <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">${formatDuration(video.duration)}</span>
-          ${isAudio ? `<span class="absolute top-2 left-2 bg-primary/80 text-white text-xs px-1.5 py-0.5 rounded"><i class="ti ti-music text-xs mr-1"></i>Audio</span>` : ''}
+          ${isAudio ? `<span class="absolute top-2 left-2 bg-primary/80 text-white text-xs px-1.5 py-0.5 rounded"><i class="ti ti-music text-xs mr-1"></i>Audio</span>` : (/^https?:\/\//i.test(video.filepath || '') ? `<span class="absolute top-2 left-2 bg-emerald-600/90 text-white text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1"><i class="ti ti-cloud text-xs"></i>Cloud</span>` : '')}
         </div>
         <div class="p-3">
           <h3 class="font-medium text-sm truncate mb-1">${title}</h3>
