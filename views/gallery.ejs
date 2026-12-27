@@ -190,8 +190,11 @@ function formatDuration(seconds) {
           <h3 class="font-medium text-sm truncate mb-1"><%= video.title %></h3>
           <div class="flex items-center justify-between">
             <span class="text-xs text-gray-400"><%= formatFileSize(video.file_size) %></span>
-            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button class="text-gray-400 hover:text-white p-1" onclick="event.stopPropagation(); showRenameDialog('<%= video.id %>', '<%= video.title %>')">
+            <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              <button class="text-gray-400 hover:text-primary p-1" title="Move to folder" onclick="event.stopPropagation(); showMoveToFolderDialog('<%= video.id %>', '<%= video.title %>')">
+                <i class="ti ti-folder-symlink text-sm"></i>
+              </button>
+              <button class="text-gray-400 hover:text-white p-1" title="Rename" onclick="event.stopPropagation(); showRenameDialog('<%= video.id %>', '<%= video.title %>')">
                 <i class="ti ti-pencil text-sm"></i>
               </button>
               <button class="text-gray-400 hover:text-red-400 p-1" onclick="event.stopPropagation(); showDeleteDialog('<%= video.id %>', '<%= video.title %>')">
@@ -277,7 +280,11 @@ function formatDuration(seconds) {
               <td class="px-4 py-3 text-sm text-gray-400"><%= new Date(video.upload_date).toLocaleDateString() %></td>
               <td class="px-4 py-3 text-right">
                 <div class="flex items-center justify-end gap-1">
-                  <button class="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white transition-colors"
+                  <button class="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-primary transition-colors" title="Move to folder"
+                    onclick="event.stopPropagation(); showMoveToFolderDialog('<%= video.id %>', '<%= video.title %>')">
+                    <i class="ti ti-folder-symlink text-sm"></i>
+                  </button>
+                  <button class="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white transition-colors" title="Rename"
                     onclick="event.stopPropagation(); showRenameDialog('<%= video.id %>', '<%= video.title %>')">
                     <i class="ti ti-pencil text-sm"></i>
                   </button>
@@ -841,6 +848,83 @@ async function moveVideoToFolder(videoId, folderId) {
   } catch (error) {
     showToast('error', 'An error occurred while moving the file');
   }
+}
+
+async function showMoveToFolderDialog(videoId, videoTitle) {
+  const folders = Array.isArray(galleryFoldersState) ? galleryFoldersState : [];
+  if (folders.length === 0 && !currentFolderId) {
+    showToast('warning', 'Create a folder first before moving files');
+    return;
+  }
+
+  const dialog = document.createElement('div');
+  dialog.id = 'move-folder-modal';
+  dialog.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm modal-overlay';
+
+  const box = document.createElement('div');
+  box.className = 'max-w-md w-full mx-4';
+  box.innerHTML = `
+    <div class="bg-dark-800 rounded-lg shadow-xl overflow-hidden border border-gray-700">
+      <div class="p-6">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <i class="ti ti-folder-symlink text-primary text-2xl"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-lg font-semibold">Move to Folder</h3>
+            <p id="move-folder-filename" class="text-gray-400 text-sm mt-1 truncate"></p>
+          </div>
+        </div>
+        <div class="mt-4">
+          <label for="move-folder-select" class="block text-xs text-gray-400 mb-1.5">Destination Folder</label>
+          <select id="move-folder-select" class="w-full bg-dark-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-sm"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 p-4 border-t border-gray-700">
+        <button id="move-folder-cancel" class="px-4 py-2 bg-dark-700 hover:bg-dark-600 text-gray-300 rounded-lg transition-colors text-sm">Cancel</button>
+        <button id="move-folder-confirm" class="px-4 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg transition-colors text-sm">Move</button>
+      </div>
+    </div>
+  `;
+  dialog.appendChild(box);
+  document.body.appendChild(dialog);
+  document.body.classList.add('overflow-hidden');
+
+  dialog.querySelector('#move-folder-filename').textContent = videoTitle || 'Selected file';
+  const selectEl = dialog.querySelector('#move-folder-select');
+
+  const rootOpt = document.createElement('option');
+  rootOpt.value = '';
+  rootOpt.textContent = 'Root (Outside Folder)';
+  if (!currentFolderId) rootOpt.selected = true;
+  selectEl.appendChild(rootOpt);
+
+  folders.forEach((folder) => {
+    const opt = document.createElement('option');
+    opt.value = folder.id;
+    opt.textContent = folder.name;
+    if (String(folder.id) === String(currentFolderId)) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+
+  const close = () => {
+    document.body.classList.remove('overflow-hidden');
+    document.removeEventListener('keydown', onKeyDown);
+    dialog.remove();
+  };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') close();
+  };
+  document.addEventListener('keydown', onKeyDown);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  dialog.querySelector('#move-folder-cancel').addEventListener('click', close);
+  dialog.querySelector('#move-folder-confirm').addEventListener('click', async () => {
+    const targetFolderId = selectEl.value || null;
+    const current = currentFolderId || null;
+    close();
+    if (String(targetFolderId || '') === String(current || '')) return;
+    await moveVideoToFolder(videoId, targetFolderId);
+  });
 }
 
 function createModalDialog(options) {
@@ -1478,8 +1562,11 @@ document.addEventListener('DOMContentLoaded', function() {
           <h3 class="font-medium text-sm truncate mb-1">${title}</h3>
           <div class="flex items-center justify-between">
             <span class="text-xs text-gray-400">${formatFileSize(video.file_size || 0)}</span>
-            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button class="file-rename-btn text-gray-400 hover:text-white p-1" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
+            <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              <button class="file-move-btn text-gray-400 hover:text-primary p-1" title="Move to folder" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
+                <i class="ti ti-folder-symlink text-sm"></i>
+              </button>
+              <button class="file-rename-btn text-gray-400 hover:text-white p-1" title="Rename" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
                 <i class="ti ti-pencil text-sm"></i>
               </button>
               <button class="file-delete-btn text-gray-400 hover:text-red-400 p-1" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
@@ -1547,7 +1634,10 @@ document.addEventListener('DOMContentLoaded', function() {
         <td class="px-4 py-3 text-sm text-gray-400">${formatGalleryDate(video.upload_date || video.created_at)}</td>
         <td class="px-4 py-3 text-right">
           <div class="flex items-center justify-end gap-1">
-            <button class="file-rename-btn p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white transition-colors" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
+            <button class="file-move-btn p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-primary transition-colors" title="Move to folder" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
+              <i class="ti ti-folder-symlink text-sm"></i>
+            </button>
+            <button class="file-rename-btn p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white transition-colors" title="Rename" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
               <i class="ti ti-pencil text-sm"></i>
             </button>
             <button class="file-delete-btn p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-red-400 transition-colors" data-video-id="${escapeHtml(video.id)}" data-video-title="${title}">
@@ -1566,6 +1656,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.querySelectorAll('.gallery-folder-link').forEach(item => {
       item.onclick = () => { window.location.href = `/gallery?folder=${encodeURIComponent(item.dataset.folderId)}`; };
+    });
+
+    document.querySelectorAll('.file-move-btn').forEach(button => {
+      button.onclick = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        showMoveToFolderDialog(button.dataset.videoId, button.dataset.videoTitle);
+      };
     });
 
     document.querySelectorAll('.file-rename-btn').forEach(button => {
