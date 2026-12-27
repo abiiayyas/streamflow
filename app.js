@@ -4605,7 +4605,7 @@ app.post('/api/rotations/:id/stop', isAuthenticated, async (req, res) => {
   }
 });
 
-const server = app.listen(port, '0.0.0.0', async () => {
+const server = app.listen(port, '127.0.0.1', async () => {
   try {
     await initializeDatabase();
   } catch (error) {
