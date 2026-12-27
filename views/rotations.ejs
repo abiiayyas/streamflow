@@ -76,6 +76,14 @@
             <% } %>
             <% if (rotation.repeat_mode === 'daily') { %>
             <span class="text-[10px] text-blue-400">Daily</span>
+            <% } else if (rotation.repeat_mode === 'custom_days') { %>
+            <%
+              const mobileDayNames = { 0: 'Min', 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab' };
+              const mobileDayOrder = [1, 2, 3, 4, 5, 6, 0];
+              const mobileSelected = (rotation.repeat_days || '').split(',').map(d => parseInt(d, 10)).filter(d => !Number.isNaN(d));
+              const mobileDayLabel = mobileDayOrder.filter(d => mobileSelected.includes(d)).map(d => mobileDayNames[d]).join(', ');
+            %>
+            <span class="text-[10px] text-teal-400 truncate max-w-[140px]" title="<%= mobileDayLabel %>"><%= mobileDayLabel || 'Custom Days' %></span>
             <% } else if (rotation.repeat_mode === 'weekly') { %>
             <span class="text-[10px] text-purple-400">Weekly</span>
             <% } else if (rotation.repeat_mode === 'monthly') { %>
@@ -200,6 +208,22 @@
           <td class="px-6 py-4">
             <% if (rotation.repeat_mode === 'daily') { %>
               <span class="text-blue-400 text-sm">Every Day</span>
+            <% } else if (rotation.repeat_mode === 'custom_days') { %>
+              <%
+                const tableDayNames = { 0: 'Min', 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab' };
+                const tableDayOrder = [1, 2, 3, 4, 5, 6, 0];
+                const tableSelected = (rotation.repeat_days || '').split(',').map(d => parseInt(d, 10)).filter(d => !Number.isNaN(d));
+                const tableOrdered = tableDayOrder.filter(d => tableSelected.includes(d));
+              %>
+              <div class="flex flex-wrap gap-1">
+                <% if (tableOrdered.length > 0) { %>
+                  <% tableOrdered.forEach(d => { %>
+                    <span class="px-1.5 py-0.5 bg-teal-500/20 text-teal-300 text-xs rounded"><%= tableDayNames[d] %></span>
+                  <% }); %>
+                <% } else { %>
+                  <span class="text-teal-400 text-sm">Custom Days</span>
+                <% } %>
+              </div>
             <% } else if (rotation.repeat_mode === 'weekly') { %>
               <span class="text-purple-400 text-sm">Every Week</span>
             <% } else if (rotation.repeat_mode === 'monthly') { %>
@@ -351,12 +375,45 @@
             </div>
             <div>
               <label class="text-sm font-medium text-white block mb-2">Repeat</label>
-              <select id="repeatMode" name="repeatMode" class="w-full px-4 py-2.5 bg-dark-700 border border-gray-600 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
+              <select id="repeatMode" name="repeatMode" onchange="toggleCustomDaysUI()" class="w-full px-4 py-2.5 bg-dark-700 border border-gray-600 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary">
                 <option value="daily" selected>Every Day</option>
+                <option value="custom_days">Custom Days (Pilih Hari)</option>
                 <option value="weekly">Every Week</option>
                 <option value="monthly">Every Month</option>
               </select>
             </div>
+          </div>
+
+          <div id="customDaysContainer" class="hidden p-4 bg-dark-700/60 border border-gray-600 rounded-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <label class="text-sm font-medium text-white">Pilih Hari Aktif</label>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" onclick="selectCustomDaysPreset('all')" class="px-2 py-1 bg-dark-800 hover:bg-gray-600 text-gray-300 rounded border border-gray-600 transition-colors">Semua</button>
+                <button type="button" onclick="selectCustomDaysPreset('weekdays')" class="px-2 py-1 bg-dark-800 hover:bg-gray-600 text-gray-300 rounded border border-gray-600 transition-colors">Sen–Jum</button>
+                <button type="button" onclick="selectCustomDaysPreset('weekend')" class="px-2 py-1 bg-dark-800 hover:bg-gray-600 text-gray-300 rounded border border-gray-600 transition-colors">Sab–Min</button>
+                <button type="button" onclick="selectCustomDaysPreset('clear')" class="px-2 py-1 bg-dark-800 hover:bg-gray-600 text-gray-400 rounded border border-gray-600 transition-colors">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              <% const dayChoices = [
+                { val: 1, label: 'Sen' },
+                { val: 2, label: 'Sel' },
+                { val: 3, label: 'Rab' },
+                { val: 4, label: 'Kam' },
+                { val: 5, label: 'Jum' },
+                { val: 6, label: 'Sab' },
+                { val: 0, label: 'Min' }
+              ]; %>
+              <% dayChoices.forEach(d => { %>
+              <label class="cursor-pointer select-none">
+                <input type="checkbox" class="sr-only peer custom-day-checkbox" value="<%= d.val %>">
+                <div class="text-center py-2 px-2 rounded-lg border border-gray-600 bg-dark-800 text-gray-300 text-sm font-medium peer-checked:bg-primary peer-checked:border-primary peer-checked:text-white hover:border-gray-400 transition-colors">
+                  <%= d.label %>
+                </div>
+              </label>
+              <% }); %>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Rotation akan otomatis berjalan hanya pada hari yang dicentang (mengikuti waktu server WIB).</p>
           </div>
 
           <div>
@@ -558,6 +615,8 @@ function openCreateRotationModal() {
   document.getElementById('globalMonetization').checked = false;
   
   document.getElementById('repeatMode').value = 'daily';
+  document.querySelectorAll('.custom-day-checkbox').forEach(cb => cb.checked = false);
+  toggleCustomDaysUI();
   
   const channelSelectorBtn = document.querySelector('#rotationChannelSelector > button');
   channelSelectorBtn.disabled = false;
@@ -933,10 +992,40 @@ function selectRotationChannel(channelId, channelName, channelThumbnail) {
   toggleRotationChannelDropdown();
 }
 
+function toggleCustomDaysUI() {
+  const mode = document.getElementById('repeatMode').value;
+  const container = document.getElementById('customDaysContainer');
+  if (!container) return;
+  if (mode === 'custom_days') {
+    container.classList.remove('hidden');
+  } else {
+    container.classList.add('hidden');
+  }
+}
+
+function selectCustomDaysPreset(preset) {
+  const presets = {
+    all: ['1', '2', '3', '4', '5', '6', '0'],
+    weekdays: ['1', '2', '3', '4', '5'],
+    weekend: ['6', '0'],
+    clear: []
+  };
+  const activeSet = new Set(presets[preset] || []);
+  document.querySelectorAll('.custom-day-checkbox').forEach(cb => {
+    cb.checked = activeSet.has(cb.value);
+  });
+}
+
+function getSelectedCustomDays() {
+  return Array.from(document.querySelectorAll('.custom-day-checkbox:checked'))
+    .map(cb => cb.value);
+}
+
 async function saveRotation() {
   const rotationId = document.getElementById('rotationId').value;
   const name = document.getElementById('rotationName').value;
   const repeatMode = document.getElementById('repeatMode').value;
+  const selectedDays = getSelectedCustomDays();
   const startTime = document.getElementById('rotationStartTime').value;
   const endTime = document.getElementById('rotationEndTime').value;
   const globalPrivacy = document.getElementById('globalPrivacy').value;
@@ -949,6 +1038,10 @@ async function saveRotation() {
   }
   if (!startTime || !endTime) {
     showToast('error', 'Please set start and end time');
+    return;
+  }
+  if (repeatMode === 'custom_days' && selectedDays.length === 0) {
+    showToast('error', 'Pilih minimal 1 hari untuk Custom Days');
     return;
   }
   
@@ -1040,6 +1133,9 @@ async function saveRotation() {
   
   formData.append('name', name);
   formData.append('repeat_mode', repeatMode);
+  if (repeatMode === 'custom_days') {
+    formData.append('repeat_days', selectedDays.join(','));
+  }
   formData.append('start_time', startDateTimeStr);
   formData.append('end_time', endDateTimeStr);
   formData.append('youtube_channel_id', youtubeChannelId);
@@ -1098,6 +1194,13 @@ async function editRotation(id) {
       document.getElementById('rotationId').value = rotation.id;
       document.getElementById('rotationName').value = rotation.name;
       document.getElementById('repeatMode').value = rotation.repeat_mode || 'daily';
+      const savedDays = new Set(
+        (rotation.repeat_days || '').split(',').map(d => d.trim()).filter(Boolean)
+      );
+      document.querySelectorAll('.custom-day-checkbox').forEach(cb => {
+        cb.checked = savedDays.has(cb.value);
+      });
+      toggleCustomDaysUI();
       
       if (rotation.start_time) {
         const startTime = new Date(rotation.start_time).toTimeString().slice(0, 5);

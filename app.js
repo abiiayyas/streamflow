@@ -4513,7 +4513,7 @@ app.get('/api/rotations/:id', isAuthenticated, async (req, res) => {
 
 app.post('/api/rotations', isAuthenticated, uploadThumbnail.any(), async (req, res) => {
   try {
-    const { name, repeat_mode, start_time, end_time, items, youtube_channel_id } = req.body;
+    const { name, repeat_mode, repeat_days, start_time, end_time, items, youtube_channel_id } = req.body;
     
     const parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
     
@@ -4524,6 +4524,19 @@ app.post('/api/rotations', isAuthenticated, uploadThumbnail.any(), async (req, r
     if (!start_time || !end_time) {
       return res.status(400).json({ success: false, error: 'Start time and end time are required' });
     }
+
+    let normalizedRepeatDays = null;
+    if (repeat_mode === 'custom_days') {
+      const daysArr = String(repeat_days || '')
+        .split(',')
+        .map(d => parseInt(d.trim(), 10))
+        .filter(d => !Number.isNaN(d) && d >= 0 && d <= 6);
+      const uniqueDays = [...new Set(daysArr)].sort((a, b) => a - b);
+      if (uniqueDays.length === 0) {
+        return res.status(400).json({ success: false, error: 'Please select at least one day for Custom Days repeat mode' });
+      }
+      normalizedRepeatDays = uniqueDays.join(',');
+    }
     
     const rotation = await Rotation.create({
       user_id: req.session.userId,
@@ -4532,6 +4545,7 @@ app.post('/api/rotations', isAuthenticated, uploadThumbnail.any(), async (req, r
       start_time,
       end_time,
       repeat_mode: repeat_mode || 'daily',
+      repeat_days: normalizedRepeatDays,
       youtube_channel_id: youtube_channel_id || null
     });
     
@@ -4593,9 +4607,22 @@ app.put('/api/rotations/:id', isAuthenticated, uploadThumbnail.any(), async (req
       return res.status(403).json({ success: false, error: 'Not authorized' });
     }
     
-    const { name, repeat_mode, start_time, end_time, items, youtube_channel_id } = req.body;
+    const { name, repeat_mode, repeat_days, start_time, end_time, items, youtube_channel_id } = req.body;
     
     const parsedItems = typeof items === 'string' ? JSON.parse(items) : items;
+
+    let normalizedRepeatDays = null;
+    if (repeat_mode === 'custom_days') {
+      const daysArr = String(repeat_days || '')
+        .split(',')
+        .map(d => parseInt(d.trim(), 10))
+        .filter(d => !Number.isNaN(d) && d >= 0 && d <= 6);
+      const uniqueDays = [...new Set(daysArr)].sort((a, b) => a - b);
+      if (uniqueDays.length === 0) {
+        return res.status(400).json({ success: false, error: 'Please select at least one day for Custom Days repeat mode' });
+      }
+      normalizedRepeatDays = uniqueDays.join(',');
+    }
     
     await Rotation.update(req.params.id, {
       name,
@@ -4603,6 +4630,7 @@ app.put('/api/rotations/:id', isAuthenticated, uploadThumbnail.any(), async (req
       start_time,
       end_time,
       repeat_mode: repeat_mode || 'daily',
+      repeat_days: normalizedRepeatDays,
       youtube_channel_id: youtube_channel_id || null
     });
     

@@ -41,20 +41,37 @@ function parseLocalDateTime(dateStr) {
   return new Date(year, month - 1, day, hours, minutes, seconds || 0);
 }
 
+function parseRepeatDays(repeatDays) {
+  if (!repeatDays) return [];
+  const raw = Array.isArray(repeatDays) ? repeatDays : String(repeatDays).split(',');
+  const parsed = raw
+    .map(d => parseInt(String(d).trim(), 10))
+    .filter(d => !Number.isNaN(d) && d >= 0 && d <= 6);
+  return [...new Set(parsed)].sort((a, b) => a - b);
+}
+
 function getNextSchedule(rotation, baseDate = null) {
   const originalStart = parseLocalDateTime(rotation.start_time);
   const originalEnd = parseLocalDateTime(rotation.end_time);
-  
-  const startHours = originalStart.getHours();
-  const startMinutes = originalStart.getMinutes();
-  const endHours = originalEnd.getHours();
-  const endMinutes = originalEnd.getMinutes();
   
   const now = new Date();
   
   let nextStart = new Date(originalStart);
   let nextEnd = new Date(originalEnd);
   
+  if (rotation.repeat_mode === 'custom_days') {
+    const allowedDays = parseRepeatDays(rotation.repeat_days);
+    if (allowedDays.length > 0) {
+      let guard = 0;
+      do {
+        nextStart.setDate(nextStart.getDate() + 1);
+        nextEnd.setDate(nextEnd.getDate() + 1);
+        guard++;
+      } while ((nextStart <= now || !allowedDays.includes(nextStart.getDay())) && guard < 366);
+      return { start: nextStart, end: nextEnd };
+    }
+  }
+
   let daysToAdd = 1;
   switch (rotation.repeat_mode) {
     case 'daily':
@@ -542,6 +559,18 @@ async function activateRotation(rotationId) {
     if (now >= nextStart) {
       nextStart.setDate(nextStart.getDate() + 1);
       nextEnd.setDate(nextEnd.getDate() + 1);
+    }
+
+    if (rotation.repeat_mode === 'custom_days') {
+      const allowedDays = parseRepeatDays(rotation.repeat_days);
+      if (allowedDays.length > 0) {
+        let guard = 0;
+        while (!allowedDays.includes(nextStart.getDay()) && guard < 8) {
+          nextStart.setDate(nextStart.getDate() + 1);
+          nextEnd.setDate(nextEnd.getDate() + 1);
+          guard++;
+        }
+      }
     }
     
     const updateData = {

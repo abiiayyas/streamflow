@@ -291,6 +291,12 @@ function createTables() {
         }
       });
 
+      db.run(`ALTER TABLE stream_rotations ADD COLUMN repeat_days TEXT`, (err) => {
+        if (err && !err.message.includes('duplicate column name')) {
+          console.error('Error adding repeat_days column to stream_rotations:', err.message);
+        }
+      });
+
       db.run(`ALTER TABLE rotation_items ADD COLUMN original_thumbnail_path TEXT`, (err) => {
         if (err && !err.message.includes('duplicate column name')) {
           console.error('Error adding original_thumbnail_path column to rotation_items:', err.message);
