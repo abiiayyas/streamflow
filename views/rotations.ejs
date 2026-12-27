@@ -972,6 +972,9 @@ async function saveRotation() {
   
   const startDateTime = new Date(`${today}T${startTime}:00`);
   const endDateTime = new Date(`${today}T${endTime}:00`);
+  if (endDateTime <= startDateTime) {
+    endDateTime.setDate(endDateTime.getDate() + 1);
+  }
   
   const formatLocalDateTime = (date) => {
     const y = date.getFullYear();
