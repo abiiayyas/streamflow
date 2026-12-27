@@ -1,35 +1,72 @@
 <% layout('layout') -%>
-<div class="md:hidden mb-4" style="margin-top: -10px;">
-  <div class="bg-gray-800 rounded-lg px-3 py-2 shadow-md">
-    <div class="flex items-center justify-between gap-2 overflow-x-auto scrollbar-hide">
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <i class="ti ti-broadcast text-primary text-sm font-loaded"></i>
-        <span class="text-xs font-bold text-white">0</span>
-        <span class="text-[10px] text-gray-400">live</span>
+<div class="grid grid-cols-2 gap-3 md:hidden mb-5">
+  <div class="bg-gray-800 rounded-xl p-3.5 shadow-md border border-gray-700/60 flex flex-col justify-between">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-gray-400">Active Streams</span>
+      <div class="w-8 h-8 bg-primary/15 rounded-lg flex items-center justify-center shrink-0">
+        <i class="ti ti-broadcast text-primary text-base font-loaded"></i>
       </div>
-      <div class="w-px h-4 bg-gray-700 flex-shrink-0"></div>
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <i class="ti ti-cpu text-blue-400 text-sm font-loaded"></i>
-        <span id="cpu-usage-mobile" class="text-xs font-bold text-white">0</span>
-        <span class="text-[10px] text-gray-400">%</span>
+    </div>
+    <div class="mt-2 flex items-baseline gap-1.5">
+      <p class="text-xl font-bold text-white leading-tight">0</p>
+      <span class="text-xs text-gray-400">live</span>
+    </div>
+  </div>
+  <div class="bg-gray-800 rounded-xl p-3.5 shadow-md border border-gray-700/60 flex flex-col justify-between">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-gray-400">CPU Usage</span>
+      <div class="w-8 h-8 bg-blue-500/15 rounded-lg flex items-center justify-center shrink-0">
+        <i class="ti ti-cpu text-blue-400 text-base font-loaded"></i>
       </div>
-      <div class="w-px h-4 bg-gray-700 flex-shrink-0"></div>
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <i class="ti ti-device-sd-card text-green-400 text-sm font-loaded"></i>
-        <span id="memory-usage-mobile" class="text-xs font-bold text-white">0</span>
-        <span id="memory-total-mobile" class="text-[10px] text-gray-400">/ 0</span>
+    </div>
+    <div class="mt-2">
+      <p class="text-xl font-bold text-white leading-tight"><span id="cpu-usage-mobile">0</span><span class="text-sm font-medium text-gray-400 ml-0.5">%</span></p>
+      <div class="w-full bg-gray-700 rounded-full h-1.5 mt-2">
+        <div id="cpu-bar-mobile" class="bg-primary h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
       </div>
-      <div class="w-px h-4 bg-gray-700 flex-shrink-0"></div>
-      <div class="flex items-center gap-1.5 flex-shrink-0 cursor-pointer" onclick="toggleNetworkDiskDisplay('mobile')">
-        <i class="ti ti-wifi text-yellow-400 text-sm font-loaded" id="toggle-icon-mobile"></i>
-        <div id="network-content-mobile" class="flex items-center gap-1">
-          <span class="text-[10px] text-blue-400">↑<span id="upload-speed-mobile" class="font-bold">0</span></span>
-          <span class="text-[10px] text-green-400">↓<span id="download-speed-mobile" class="font-bold">0</span></span>
-        </div>
-        <div id="disk-content-mobile" class="items-center gap-1" style="display: none;">
-          <span id="disk-used-mobile" class="text-xs font-bold text-white">0</span>
-          <span id="disk-total-mobile" class="text-[10px] text-gray-400">/ 0</span>
-        </div>
+    </div>
+  </div>
+  <div class="bg-gray-800 rounded-xl p-3.5 shadow-md border border-gray-700/60 flex flex-col justify-between">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-gray-400">Memory</span>
+      <div class="w-8 h-8 bg-green-500/15 rounded-lg flex items-center justify-center shrink-0">
+        <i class="ti ti-device-sd-card text-green-400 text-base font-loaded"></i>
+      </div>
+    </div>
+    <div class="mt-2">
+      <p class="text-base font-bold text-white leading-tight truncate">
+        <span id="memory-usage-mobile">0</span>
+        <span id="memory-total-mobile" class="text-xs font-normal text-gray-400">/ 0</span>
+      </p>
+      <div class="w-full bg-gray-700 rounded-full h-1.5 mt-2">
+        <div id="memory-bar-mobile" class="bg-primary h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="bg-gray-800 rounded-xl p-3.5 shadow-md border border-gray-700/60 flex flex-col justify-between cursor-pointer active:scale-[0.98] transition-transform" onclick="toggleNetworkDiskDisplay('mobile')" title="Tap to switch between Internet Speed and Disk Usage">
+    <div class="flex items-center justify-between gap-2">
+      <span id="network-disk-title-mobile" class="text-xs font-medium text-gray-400 truncate">Internet</span>
+      <div class="w-8 h-8 bg-yellow-500/15 rounded-lg flex items-center justify-center shrink-0">
+        <i class="ti ti-wifi text-yellow-400 text-base font-loaded" id="toggle-icon-mobile"></i>
+      </div>
+    </div>
+    <div id="network-content-mobile" class="mt-2 flex flex-col gap-0.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-gray-400">↑ Up</span>
+        <span class="font-bold text-blue-400"><span id="upload-speed-mobile">0</span> <span class="text-[11px] font-normal">Mbps</span></span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-gray-400">↓ Down</span>
+        <span class="font-bold text-green-400"><span id="download-speed-mobile">0</span> <span class="text-[11px] font-normal">Mbps</span></span>
+      </div>
+    </div>
+    <div id="disk-content-mobile" class="mt-2 flex-col" style="display: none;">
+      <p class="text-base font-bold text-white leading-tight truncate">
+        <span id="disk-used-mobile">0</span>
+        <span id="disk-total-mobile" class="text-xs font-normal text-gray-400">/ 0</span>
+      </p>
+      <div class="w-full bg-gray-700 rounded-full h-1.5 mt-2">
+        <div id="disk-bar-mobile" class="bg-primary h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
       </div>
     </div>
   </div>
@@ -1519,13 +1556,13 @@
             networkContent.style.display = dev === 'mobile' ? 'flex' : 'block';
             diskContent.classList.add('hidden');
             diskContent.style.display = 'none';
-            toggleIcon.className = dev === 'mobile' ? 'ti ti-wifi text-yellow-400 text-sm font-loaded' : 'ti ti-wifi text-xl text-white font-loaded';
+            toggleIcon.className = dev === 'mobile' ? 'ti ti-wifi text-yellow-400 text-base font-loaded' : 'ti ti-wifi text-xl text-white font-loaded';
           } else {
             networkContent.classList.add('hidden');
             networkContent.style.display = 'none';
             diskContent.classList.remove('hidden');
             diskContent.style.display = dev === 'mobile' ? 'flex' : 'block';
-            toggleIcon.className = dev === 'mobile' ? 'ti ti-database text-yellow-400 text-sm font-loaded' : 'ti ti-database text-xl text-white font-loaded';
+            toggleIcon.className = dev === 'mobile' ? 'ti ti-database text-yellow-400 text-base font-loaded' : 'ti ti-database text-xl text-white font-loaded';
           }
         }
       });
@@ -1533,6 +1570,10 @@
       const newTitle = showingNetwork ? 'Internet Speed' : 'Disk Usage';
       if (titleElement) {
         titleElement.textContent = newTitle;
+      }
+      const mobileTitleElement = document.getElementById('network-disk-title-mobile');
+      if (mobileTitleElement) {
+        mobileTitleElement.textContent = showingNetwork ? 'Internet' : 'Disk Usage';
       }
     }
     
@@ -1548,10 +1589,14 @@
           
           const cpuMobile = document.getElementById('cpu-usage-mobile');
           if (cpuMobile) cpuMobile.textContent = data.cpu.usage;
+          const cpuBarMobile = document.getElementById('cpu-bar-mobile');
+          if (cpuBarMobile) cpuBarMobile.style.width = data.cpu.usage + '%';
           const memMobile = document.getElementById('memory-usage-mobile');
           if (memMobile) memMobile.textContent = formatMemory(data.memory.used).replace(' ', '');
           const memTotalMobile = document.getElementById('memory-total-mobile');
           if (memTotalMobile) memTotalMobile.textContent = '/ ' + formatMemory(data.memory.total).replace(' ', '');
+          const memBarMobile = document.getElementById('memory-bar-mobile');
+          if (memBarMobile) memBarMobile.style.width = data.memory.usagePercent + '%';
           
           if (data.network) {
             document.getElementById('upload-speed').textContent = data.network.uploadFormatted;
@@ -1574,6 +1619,8 @@
             const diskTotalMobile = document.getElementById('disk-total-mobile');
             if (diskUsedMobile) diskUsedMobile.textContent = data.disk.used;
             if (diskTotalMobile) diskTotalMobile.textContent = '/ ' + data.disk.total;
+            const diskBarMobile = document.getElementById('disk-bar-mobile');
+            if (diskBarMobile) diskBarMobile.style.width = diskUsagePercent + '%';
             
             const diskUsedWide = document.getElementById('disk-used-wide');
             const diskTotalWide = document.getElementById('disk-total-wide');
