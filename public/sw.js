@@ -1,6 +1,6 @@
 
 const CACHE_NAME = 'streamflow-v2-cache';
-const CACHE_VERSION = '1.0.2';
+const CACHE_VERSION = '1.0.3';
 const FULL_CACHE_NAME = `${CACHE_NAME}-${CACHE_VERSION}`;
 
 const STATIC_RESOURCES = [
@@ -12,7 +12,8 @@ const STATIC_RESOURCES = [
   '/css/styles.css',
   '/js/stream-modal.js',
   
-  '/images/logo.svg'
+  '/images/logo.svg',
+  '/images/logo_mobile_light.svg'
 ];
 
 self.addEventListener('install', (event) => {

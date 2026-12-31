@@ -192,3 +192,286 @@ body {
     font-size: 16px;
   }
 }
+/* === STREAMFLOW LIGHT/DARK THEME === */
+/* Theme Switch Control */
+.theme-switch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 56px;
+  height: 28px;
+  padding: 3px 6px;
+  border-radius: 9999px;
+  background-color: #374151;
+  border: 1px solid #4B5563;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+  flex-shrink: 0;
+}
+.theme-switch-btn:hover {
+  border-color: #0055FF;
+}
+.theme-switch-btn .theme-icon-sun,
+.theme-switch-btn .theme-icon-moon {
+  font-size: 13px;
+  line-height: 1;
+  z-index: 1;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.theme-switch-btn .theme-icon-sun {
+  color: #FBBF24;
+  opacity: 0.55;
+}
+.theme-switch-btn .theme-icon-moon {
+  color: #E2E8F0;
+  opacity: 1;
+}
+.theme-switch-btn .theme-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: #0055FF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+  transform: translateX(28px);
+}
+html.light-theme .theme-switch-btn {
+  background-color: #E2E8F0;
+  border-color: #CBD5E1;
+}
+html.light-theme .theme-switch-btn .theme-switch-thumb {
+  transform: translateX(0);
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+}
+html.light-theme .theme-switch-btn .theme-icon-sun {
+  color: #D97706;
+  opacity: 1;
+}
+html.light-theme .theme-switch-btn .theme-icon-moon {
+  color: #64748B;
+  opacity: 0.55;
+}
+
+/* Mobile Logo Swap */
+.logo-mobile-light {
+  display: none;
+}
+html.light-theme .logo-mobile-dark {
+  display: none;
+}
+html.light-theme .logo-mobile-light {
+  display: block;
+}
+
+/* Light Theme Global Overrides */
+html.light-theme {
+  color-scheme: light;
+}
+html.light-theme body,
+html.light-theme .bg-dark-900,
+html.light-theme .bg-gray-900 {
+  background-color: #F4F6F9 !important;
+  color: #0F172A !important;
+}
+html.light-theme .bg-dark-800,
+html.light-theme .bg-gray-800 {
+  background-color: #FFFFFF !important;
+}
+html.light-theme .bg-dark-800\/90,
+html.light-theme .bg-dark-800\/80,
+html.light-theme .bg-dark-800\/50,
+html.light-theme .bg-gray-800\/50 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+html.light-theme .bg-dark-700,
+html.light-theme .bg-gray-700 {
+  background-color: #F1F5F9 !important;
+}
+html.light-theme .bg-dark-700\/50,
+html.light-theme .bg-gray-700\/50,
+html.light-theme .bg-gray-700\/30 {
+  background-color: #F8FAFC !important;
+}
+html.light-theme .bg-dark-600,
+html.light-theme .bg-gray-600 {
+  background-color: #E2E8F0 !important;
+}
+html.light-theme .bg-dark-600\/50,
+html.light-theme .bg-gray-600\/50,
+html.light-theme .bg-gray-600\/30,
+html.light-theme .bg-gray-600\/20,
+html.light-theme .bg-gray-500\/20 {
+  background-color: rgba(226, 232, 240, 0.7) !important;
+}
+
+/* Hover Backgrounds */
+html.light-theme .hover\:bg-dark-700:hover,
+html.light-theme .hover\:bg-dark-700\/50:hover,
+html.light-theme .hover\:bg-gray-700:hover,
+html.light-theme .hover\:bg-gray-700\/50:hover,
+html.light-theme .hover\:bg-dark-600:hover,
+html.light-theme .hover\:bg-gray-600:hover {
+  background-color: #E2E8F0 !important;
+}
+
+/* Borders, Dividers & Rings */
+html.light-theme .border-gray-800,
+html.light-theme .border-gray-700,
+html.light-theme .border-gray-700\/50,
+html.light-theme .border-gray-700\/60,
+html.light-theme .border-dark-700 {
+  border-color: #E2E8F0 !important;
+}
+html.light-theme .border-gray-600,
+html.light-theme .border-gray-600\/50,
+html.light-theme .border-gray-600\/30,
+html.light-theme .border-gray-500 {
+  border-color: #CBD5E1 !important;
+}
+html.light-theme .divide-gray-700 > :not([hidden]) ~ :not([hidden]),
+html.light-theme .divide-gray-600 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #E2E8F0 !important;
+}
+html.light-theme .ring-gray-700,
+html.light-theme .ring-gray-600 {
+  --tw-ring-color: #CBD5E1 !important;
+}
+html.light-theme .h-px.bg-gray-700,
+html.light-theme .w-px.bg-gray-600 {
+  background-color: #E2E8F0 !important;
+}
+
+/* Text Colors */
+html.light-theme .text-white {
+  color: #0F172A !important;
+}
+html.light-theme .text-gray-100,
+html.light-theme .text-gray-200,
+html.light-theme .text-gray-300 {
+  color: #334155 !important;
+}
+html.light-theme .text-gray-400,
+html.light-theme .text-gray-500 {
+  color: #64748B !important;
+}
+html.light-theme .text-gray-600 {
+  color: #94A3B8 !important;
+}
+html.light-theme .hover\:text-white:hover {
+  color: #0F172A !important;
+}
+
+/* Preserve White Text on Solid Colored & Dark Overlay Surfaces */
+html.light-theme .bg-primary,
+html.light-theme .bg-primary *,
+html.light-theme .bg-secondary,
+html.light-theme .bg-secondary *,
+html.light-theme [class*="bg-blue-500"]:not([class*="/"]),
+html.light-theme [class*="bg-blue-500"]:not([class*="/"]) *,
+html.light-theme [class*="bg-blue-600"]:not([class*="/"]),
+html.light-theme [class*="bg-blue-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-red-500"]:not([class*="/"]),
+html.light-theme [class*="bg-red-500"]:not([class*="/"]) *,
+html.light-theme [class*="bg-red-600"]:not([class*="/"]),
+html.light-theme [class*="bg-red-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-green-500"]:not([class*="/"]),
+html.light-theme [class*="bg-green-500"]:not([class*="/"]) *,
+html.light-theme [class*="bg-green-600"]:not([class*="/"]),
+html.light-theme [class*="bg-green-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-emerald-500"]:not([class*="/"]),
+html.light-theme [class*="bg-emerald-500"]:not([class*="/"]) *,
+html.light-theme [class*="bg-emerald-600"]:not([class*="/"]),
+html.light-theme [class*="bg-emerald-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-amber-600"]:not([class*="/"]),
+html.light-theme [class*="bg-amber-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-purple-600"]:not([class*="/"]),
+html.light-theme [class*="bg-purple-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-indigo-600"]:not([class*="/"]),
+html.light-theme [class*="bg-indigo-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-orange-600"]:not([class*="/"]),
+html.light-theme [class*="bg-orange-600"]:not([class*="/"]) *,
+html.light-theme [class*="bg-black"],
+html.light-theme [class*="bg-black"] .text-white {
+  color: #FFFFFF !important;
+}
+html.light-theme .bg-primary .text-gray-300,
+html.light-theme .bg-primary .text-gray-400 {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Readable Semantic Accent Colors on Light Surfaces */
+html.light-theme .text-green-400,
+html.light-theme .text-emerald-400 {
+  color: #15803D !important;
+}
+html.light-theme .text-blue-400 {
+  color: #1D4ED8 !important;
+}
+html.light-theme .text-red-400 {
+  color: #DC2626 !important;
+}
+html.light-theme .text-amber-400,
+html.light-theme .text-yellow-400 {
+  color: #B45309 !important;
+}
+html.light-theme .text-purple-400 {
+  color: #7E22CE !important;
+}
+html.light-theme .text-cyan-400 {
+  color: #0E7490 !important;
+}
+
+/* Sidebar & Tooltips in Light Theme */
+html.light-theme .sidebar-icon {
+  color: #475569;
+}
+html.light-theme .sidebar-icon:hover,
+html.light-theme .sidebar-icon:hover *,
+html.light-theme .sidebar-icon.bg-primary,
+html.light-theme .sidebar-icon.bg-primary * {
+  color: #FFFFFF !important;
+}
+html.light-theme .sidebar-tooltip {
+  background-color: #0F172A !important;
+  color: #FFFFFF !important;
+}
+
+/* Form Controls in Light Theme */
+html.light-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.light-theme select,
+html.light-theme textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+html.light-theme input::placeholder,
+html.light-theme textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+/* Elevation Shadows & Scrollbar in Light Theme */
+html.light-theme .shadow-lg,
+html.light-theme .shadow-md {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html.light-theme #profile-dropdown,
+html.light-theme #notification-dropdown,
+html.light-theme #mobile-profile-popup,
+html.light-theme #mobile-notification-popup {
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+}
+html.light-theme .custom-scrollbar::-webkit-scrollbar-track {
+  background: #E2E8F0;
+}
+html.light-theme .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #94A3B8;
+}
+html.light-theme .custom-scrollbar {
+  scrollbar-color: #94A3B8 #E2E8F0;
+}
+/* === END STREAMFLOW LIGHT/DARK THEME === */
